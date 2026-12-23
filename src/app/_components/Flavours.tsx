@@ -4,9 +4,13 @@ import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
-import pistaBottle from '../../../public/images/user/pista-bottle.png';
 import { useRouter } from 'next/navigation';
 import { useFetchProducts } from '@/queries/use-products';
+import pistaBottle from '../../../public/images/user/pista-bottle.png';
+import hazelnutBottle from '../../../public/images/user/hazelnut-bottle.png';
+import almondBottle from '../../../public/images/user/almond-bottle.png';
+import mixBottle from '../../../public/images/user/mix-bottle.png';
+
 
 const ingredientsConfig = [
     { size: 50, blur: 'blur-[4px]', z: 'z-1', delay: '0.1s' }, // Back far
@@ -116,7 +120,7 @@ export default function Flavours() {
 
                                 <Image
                                     id="almond-bottle-target"
-                                    src="/images/user/almond-bottle.png"
+                                    src={almondBottle}
                                     alt="Crizbe Almond Premium Crunch Stick Bottle"
                                     width={230}
                                     height={100}
@@ -162,7 +166,7 @@ export default function Flavours() {
 
                                 <Image
                                     id="hazelnut-bottle-target"
-                                    src="/images/user/hazelnut-bottle.png"
+                                    src={hazelnutBottle}
                                     alt="Crizbe Hazelnut Premium Crunch Stick Bottle"
                                     width={230}
                                     height={100}
@@ -180,7 +184,7 @@ export default function Flavours() {
                             <div className="bg-[url(/images/user/mix-card.png)] bg-contain bg-no-repeat w-full h-full transition-transform duration-500 group-hover:-translate-y-2 group-hover:scale-[1.02] group-hover:rotate-[3deg]"></div>
                             <div className="absolute bottom-[42px] left-[42px] parallax-content z-5 pointer-events-none">
                                 <h3 className="text-[#FFFFFF] text-[40px] font-bricolage font-semibold mb-[10px]">
-                                    Magic Mix
+                                    Trio Pack
                                 </h3>
                                 <p className="text-[#FFFFFF] text-[16px] font-normal">
                                     Feel the premium pista, almond <br />& hazelnut crunch in every
@@ -208,7 +212,7 @@ export default function Flavours() {
 
                                 <Image
                                     id="mix-bottle-target"
-                                    src="/images/user/mix-bottle.png"
+                                    src={mixBottle}
                                     alt="Crizbe Mixed Premium Crunch Stick Bottle"
                                     width={230}
                                     height={100}
@@ -226,7 +230,7 @@ export default function Flavours() {
                             <div className="bg-[url(/images/user/pista-card.png)] bg-contain bg-no-repeat w-full h-full transition-transform duration-500 group-hover:-translate-y-2 group-hover:scale-[1.02] group-hover:rotate-[3deg]"></div>
                             <div className="absolute bottom-[42px] left-[42px] parallax-content z-5 pointer-events-none">
                                 <h3 className="text-[#FFFFFF] text-[40px] font-bricolage font-semibold mb-[10px]">
-                                    Pista
+                                    Pistachio
                                 </h3>
                                 <p className="text-[#FFFFFF] text-[16px] font-normal">
                                     Savor the roasted <br />
