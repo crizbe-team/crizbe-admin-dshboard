@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, CheckCircle, Truck, Save, ShoppingBag, CreditCard, ShieldCheck, Printer } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Truck, Save, ShoppingBag, CreditCard, ShieldCheck, Printer, FileText } from 'lucide-react';
 import {
     useFetchAdminOrderDetail,
     useUpdateOrderStatus,
@@ -11,7 +11,8 @@ import { STATUS_CONFIG } from '@/constants/constants';
 import { useState, useEffect } from 'react';
 import { toast } from '@/components/ui/Toast';
 import DashboardLoader from '@/components/ui/DashboardLoader';
-import PrintableAddressLabels from '@/components/Orders/PrintableAddressLabels';
+import InvoiceModal from '@/components/Modals/InvoiceModal';
+import ShippingLabelModal from '@/components/Modals/ShippingLabelModal';
 
 export default function AdminOrderDetailPage() {
     const params = useParams();
@@ -22,7 +23,10 @@ export default function AdminOrderDetailPage() {
     const { mutate: updateStatus, isPending: statusPending } = useUpdateOrderStatus();
     const { mutate: updateTracking, isPending: trackingPending } = useUpdateOrderTracking();
 
+
     const [postalTrackId, setPostalTrackId] = useState('');
+    const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+    const [isLabelOpen, setIsLabelOpen] = useState(false);
 
     const order = orderData?.data || {};
 
@@ -89,10 +93,19 @@ export default function AdminOrderDetailPage() {
 
     return (
         <div className="space-y-8 max-w-7xl mx-auto pb-16">
-            <PrintableAddressLabels orders={[order]} />
+            <InvoiceModal
+                open={isInvoiceOpen}
+                onClose={() => setIsInvoiceOpen(false)}
+                orderId={order.id}
+            />
+            <ShippingLabelModal
+                open={isLabelOpen}
+                onClose={() => setIsLabelOpen(false)}
+                orderIds={[order.id]}
+            />
 
             {/* Header */}
-            <div className="print:hidden flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div className="flex items-center gap-4">
                     <button
                         onClick={() => router.back()}
@@ -111,16 +124,23 @@ export default function AdminOrderDetailPage() {
                     </div>
                 </div>
 
-                <button
-                    onClick={() => window.print()}
-                    className="px-4 py-2.5 bg-gradient-to-r from-[#9A7236] to-[#E8BF7A] text-[#141414] font-bold text-xs rounded-xl flex items-center gap-2 shadow-md hover:brightness-110 transition cursor-pointer"
-                    title="Print 4x6 inch thermal shipping label for this order (Does NOT change status)"
-                >
-                    <Printer className="w-4 h-4" /> Print Address Label
-                </button>
+                <div className="flex items-center gap-3 flex-wrap">
+                    <button
+                        onClick={() => setIsInvoiceOpen(true)}
+                        className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/15 font-bold text-xs rounded-xl flex items-center gap-2 transition cursor-pointer"
+                    >
+                        <FileText className="w-4 h-4 text-[#E8BF7A]" /> Invoice
+                    </button>
+                    <button
+                        onClick={() => setIsLabelOpen(true)}
+                        className="px-4 py-2.5 bg-gradient-to-r from-[#9A7236] to-[#E8BF7A] text-[#141414] font-bold text-xs rounded-xl flex items-center gap-2 shadow-md hover:brightness-110 transition cursor-pointer"
+                    >
+                        <Printer className="w-4 h-4" /> Shipping Label
+                    </button>
+                </div>
             </div>
 
-            <div className="print:hidden grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Left Column: Order Items & Info */}
                 <div className="lg:col-span-2 space-y-8">
                     {/* Ordered Items */}

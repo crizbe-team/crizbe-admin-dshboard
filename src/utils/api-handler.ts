@@ -16,3 +16,20 @@ export const handleApiResponse = <T = any>(response: any): T => {
 
     throw { message, errors };
 };
+
+/**
+ * PDF endpoints return a file on success, but the usual JSON error payload on failure.
+ * Because the request uses `responseType: 'blob'`, that JSON has to be read back out.
+ */
+export const handlePdfResponse = async (response: { data: Blob }): Promise<Blob> => {
+    const blob = response?.data;
+    if (blob?.type?.includes('application/pdf')) return blob;
+
+    let message = 'Failed to load the PDF';
+    try {
+        message = JSON.parse(await blob.text())?.message || message;
+    } catch {
+        // Not JSON: keep the generic message
+    }
+    throw { message };
+};

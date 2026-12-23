@@ -34,6 +34,7 @@ export const verifyPayment = async (data: {
     addressId?: string;
     variantId?: string;
     quantity?: number;
+    currency?: string;
 }) => {
     const { VERIFY_PAYMENT } = API_ENDPOINTS;
     const url = new ApiBuilder(VERIFY_PAYMENT).build();
@@ -44,6 +45,7 @@ export const verifyPayment = async (data: {
         address_id: data.addressId,
         variant_id: data.variantId,
         quantity: data.quantity,
+        currency: data.currency,
     });
     return handleApiResponse(response);
 };

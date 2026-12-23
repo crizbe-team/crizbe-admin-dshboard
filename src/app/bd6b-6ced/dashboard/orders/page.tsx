@@ -23,7 +23,7 @@ import SearchableSelect from '@/components/ui/SearchableSelect';
 import Pagination from '@/components/ui/Pagination';
 import DashboardLoader from '@/components/ui/DashboardLoader';
 import { motion, Variants } from 'framer-motion';
-import PrintableAddressLabels from '@/components/Orders/PrintableAddressLabels';
+import ShippingLabelModal from '@/components/Modals/ShippingLabelModal';
 
 const containerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -79,6 +79,7 @@ export default function OrdersPage() {
 
     // Multi-select state
     const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set());
+    const [isLabelOpen, setIsLabelOpen] = useState(false);
     const [isBulkStatusModalOpen, setIsBulkStatusModalOpen] = useState(false);
     const [bulkTargetStatus, setBulkTargetStatus] = useState<string>('Shipped');
 
@@ -102,9 +103,6 @@ export default function OrdersPage() {
 
     const orders: any[] = ordersData?.data || [];
 
-    // Checked orders list for printing
-    const selectedOrders = orders.filter((o) => selectedOrderIds.has(o.id));
-
     const isAllSelected = orders.length > 0 && orders.every((o) => selectedOrderIds.has(o.id));
 
     const toggleSelectAll = () => {
@@ -125,14 +123,6 @@ export default function OrdersPage() {
             next.add(id);
         }
         setSelectedOrderIds(next);
-    };
-
-    // Print Address Labels WITHOUT altering order statuses
-    const handlePrintAddresses = () => {
-        if (selectedOrderIds.size === 0) return;
-        setTimeout(() => {
-            window.print();
-        }, 100);
     };
 
     // Explicit Bulk Status Change
@@ -192,13 +182,16 @@ export default function OrdersPage() {
             animate="visible"
             className="space-y-8 pb-16 max-w-7xl mx-auto"
         >
-            {/* Hidden printable 4x6" thermal labels */}
-            <PrintableAddressLabels orders={selectedOrders} />
+            <ShippingLabelModal
+                open={isLabelOpen}
+                onClose={() => setIsLabelOpen(false)}
+                orderIds={Array.from(selectedOrderIds)}
+            />
 
             {/* Page Header */}
             <motion.div
                 variants={itemVariants}
-                className="print:hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
             >
                 <div className="space-y-1">
                     <h1 className="text-3xl sm:text-4xl font-extrabold text-white font-bricolage tracking-tight leading-none flex items-center gap-3">
@@ -206,7 +199,7 @@ export default function OrdersPage() {
                         Order Management
                     </h1>
                     <p className="text-gray-400 text-sm sm:text-base font-medium">
-                        Track customer orders, print 4x6&quot; address labels, and manage bulk
+                        Track customer orders, print shipping labels, and manage bulk
                         shipments.
                     </p>
                 </div>
@@ -226,7 +219,7 @@ export default function OrdersPage() {
             {/* Statistics Cards */}
             <motion.div
                 variants={itemVariants}
-                className="print:hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
             >
                 {stats.map((stat) => {
                     const Icon = stat.icon;
@@ -256,7 +249,7 @@ export default function OrdersPage() {
             </motion.div>
 
             {/* Orders Table Container */}
-            <motion.div variants={itemVariants} className="print:hidden space-y-4">
+            <motion.div variants={itemVariants} className="space-y-4">
                 {/* Bulk Action Bar Above Table */}
                 {selectedOrderIds.size > 0 && (
                     <div className="bg-[#1e1e1e] border border-[#E8BF7A]/50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-xl transition-all animate-in fade-in slide-in-from-top-3">
@@ -271,11 +264,11 @@ export default function OrdersPage() {
 
                         <div className="flex items-center gap-3 flex-wrap">
                             <button
-                                onClick={handlePrintAddresses}
+                                onClick={() => setIsLabelOpen(true)}
                                 className="px-4 py-2 bg-gradient-to-r from-[#9A7236] to-[#E8BF7A] text-[#141414] rounded-xl text-xs font-bold flex items-center gap-2 hover:brightness-110 shadow-md transition cursor-pointer"
-                                title="Print 4x6 inch thermal shipping address labels for checked orders (Does NOT change status)"
+                                title="Preview, download or print shipping labels for the selected orders (does not change status)"
                             >
-                                <Printer className="w-4 h-4" /> Print Address Labels
+                                <Printer className="w-4 h-4" /> Shipping Labels
                             </button>
 
                             <button

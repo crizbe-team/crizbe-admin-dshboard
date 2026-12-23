@@ -13,9 +13,12 @@ import {
     getAdminProductPerformance,
     getAdminVariantPerformance,
     getAdminDashboardOverview,
+    getOrderInvoicePdf,
+    getShippingLabelsPdf,
 } from '../services/orders';
 
 import { API_ENDPOINTS } from '../utils/api-endpoints';
+import { downloadBlob, getInvoiceNumber } from '../utils/pdf-utils';
 
 const {
     ORDER_LIST,
@@ -27,6 +30,8 @@ const {
     GET_ADMIN_PRODUCT_PERFORMANCE,
     GET_ADMIN_VARIANT_PERFORMANCE,
     GET_ADMIN_DASHBOARD_OVERVIEW,
+    ADMIN_SHIPPING_LABELS,
+    ORDER_INVOICE,
 } = API_ENDPOINTS;
 
 export const useCreateOrder = () => {
@@ -67,6 +72,37 @@ export const useFetchOrderDetail = (id: string) => {
         queryKey: [ORDER_DETAIL, id],
         queryFn: () => getOrderDetail(id),
         enabled: !!id,
+    });
+};
+
+export const useDownloadInvoice = () => {
+    return useMutation<Blob, { message?: string }, string>({
+        mutationFn: (orderId) => getOrderInvoicePdf(orderId),
+        onSuccess: (blob, orderId) => downloadBlob(blob, `${getInvoiceNumber(orderId)}.pdf`),
+    });
+};
+
+export const useFetchInvoice = (orderId: string, enabled: boolean) => {
+    return useQuery<Blob, { message?: string }>({
+        queryKey: [ORDER_INVOICE, orderId],
+        queryFn: () => getOrderInvoicePdf(orderId),
+        enabled: enabled && !!orderId,
+        // Always print current order data, and keep the preview stable while it is open
+        staleTime: 0,
+        gcTime: 0,
+        refetchOnWindowFocus: false,
+    });
+};
+
+export const useFetchShippingLabels = (orderIds: string[], enabled: boolean) => {
+    return useQuery<Blob, { message?: string }>({
+        queryKey: [ADMIN_SHIPPING_LABELS, orderIds],
+        queryFn: () => getShippingLabelsPdf(orderIds),
+        enabled: enabled && orderIds.length > 0,
+        // Always print current order data, and keep the preview stable while it is open
+        staleTime: 0,
+        gcTime: 0,
+        refetchOnWindowFocus: false,
     });
 };
 

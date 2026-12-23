@@ -144,9 +144,8 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
                 const autoDetected = await detectCurrencyFromRegion();
                 if (autoDetected && rates[autoDetected]) {
                     setCurrencyState(autoDetected);
-                } else if (autoDetected) {
-                    setCurrencyState(autoDetected);
                 } else {
+                    // No rate for this currency: converting would just relabel the INR price
                     setCurrencyState('INR');
                 }
             } catch (error) {

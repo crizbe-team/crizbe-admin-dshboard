@@ -1,7 +1,7 @@
 import api from '../lib/axios';
 import { API_ENDPOINTS } from '../utils/api-endpoints';
 import { ApiBuilder } from '../utils/api-builder';
-import { handleApiResponse } from '../utils/api-handler';
+import { handleApiResponse, handlePdfResponse } from '../utils/api-handler';
 
 export const createOrder = async (data: any): Promise<any> => {
     const { CREATE_ORDER } = API_ENDPOINTS;
@@ -28,6 +28,20 @@ export const getOrderDetail = async (id: string): Promise<any> => {
     const url = new ApiBuilder(ORDER_DETAIL).path('id', id).build();
     const response = await api.get(url);
     return handleApiResponse(response);
+};
+
+export const getOrderInvoicePdf = async (id: string): Promise<Blob> => {
+    const { ORDER_INVOICE } = API_ENDPOINTS;
+    const url = new ApiBuilder(ORDER_INVOICE).path('id', id).build();
+    const response = await api.get(url, { responseType: 'blob' });
+    return handlePdfResponse(response);
+};
+
+export const getShippingLabelsPdf = async (orderIds: string[]): Promise<Blob> => {
+    const { ADMIN_SHIPPING_LABELS } = API_ENDPOINTS;
+    const url = new ApiBuilder(ADMIN_SHIPPING_LABELS).build();
+    const response = await api.post(url, { order_ids: orderIds }, { responseType: 'blob' });
+    return handlePdfResponse(response);
 };
 
 export const getAdminOrderDetail = async (id: string): Promise<any> => {

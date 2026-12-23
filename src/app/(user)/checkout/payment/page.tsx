@@ -149,6 +149,7 @@ export default function PaymentPage() {
                             addressId: selectedAddress.id,
                             variantId: buyNowItem?.variant_id,
                             quantity: buyNowItem?.quantity,
+                            currency,
                         });
 
                         if (verifyResponse.status_code === 6000) {

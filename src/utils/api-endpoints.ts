@@ -37,6 +37,8 @@ export const API_ENDPOINTS = {
     CREATE_ORDER: 'orders/checkout/',
     ORDER_LIST: 'orders/list/',
     ORDER_DETAIL: 'orders/orders/:id/',
+    ORDER_INVOICE: 'orders/:id/invoice/',
+    ADMIN_SHIPPING_LABELS: 'orders/admin/shipping-labels/',
     ADMIN_ORDER_LIST: 'orders/admin/list/',
     ADMIN_ORDER_DETAIL: 'orders/admin/:pk/',
     GET_USER_ORDERS_ADMIN: 'orders/admin/user/:pk/',

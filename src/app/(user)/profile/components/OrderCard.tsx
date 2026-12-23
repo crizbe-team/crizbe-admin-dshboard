@@ -4,7 +4,8 @@ import { ChevronDown, ChevronUp, Check, FileText, Truck } from 'lucide-react';
 import { formatDate } from '@/utils/date-utils';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import type { Order } from '@/types/order';
-import { generateInvoicePDF } from '@/utils/invoice-generator';
+import { useDownloadInvoice } from '@/queries/use-orders';
+import { toast } from '@/components/ui/Toast';
 
 export type OrderCardProps = {
     order: Order;
@@ -13,6 +14,15 @@ export type OrderCardProps = {
 export default function OrderCard({ order }: OrderCardProps) {
     const [showDetails, setShowDetails] = useState(false);
     const { convertPrice } = useCurrency();
+    const { mutate: downloadInvoice, isPending: invoicePending } = useDownloadInvoice();
+
+    const handleInvoiceDownload = () => {
+        downloadInvoice(order.id, {
+            onError: (error) => {
+                toast.error(error?.message || 'Failed to download invoice');
+            },
+        });
+    };
 
     const formatAddress = () => {
         return [
@@ -112,11 +122,12 @@ export default function OrderCard({ order }: OrderCardProps) {
                             <div className="mt-3 sm:mt-5">
                                 <button
                                     type="button"
-                                    onClick={() => generateInvoicePDF(order, convertPrice)}
-                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[10px] border border-[#d6e9f8] bg-[#f2f8fc] px-[18px] py-[10px] text-[13px] sm:text-[14px] font-medium text-[#007DDC] transition hover:bg-[#e4f1fa]"
+                                    onClick={handleInvoiceDownload}
+                                    disabled={invoicePending}
+                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-[10px] border border-[#d6e9f8] bg-[#f2f8fc] px-[18px] py-[10px] text-[13px] sm:text-[14px] font-medium text-[#007DDC] transition hover:bg-[#e4f1fa] disabled:opacity-60"
                                 >
                                     <FileText size={18} />
-                                    Download Invoice
+                                    {invoicePending ? 'Preparing...' : 'Download Invoice'}
                                 </button>
                             </div>
                         </div>

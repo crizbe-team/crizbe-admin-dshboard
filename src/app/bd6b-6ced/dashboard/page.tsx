@@ -62,7 +62,7 @@ const ALL_MODULE_CARDS = [
     {
         perm: 'orders',
         title: 'Order Processing',
-        description: 'Track incoming customer orders, update statuses, and print 4x6" shipping labels.',
+        description: 'Track incoming customer orders, update statuses, and print 4x4" shipping labels.',
         icon: ShoppingCart,
         path: '/bd6b-6ced/dashboard/orders',
         color: 'text-amber-400',

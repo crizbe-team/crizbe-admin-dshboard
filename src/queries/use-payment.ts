@@ -43,6 +43,7 @@ export const useVerifyPayment = () => {
             addressId?: string;
             variantId?: string;
             quantity?: number;
+            currency?: string;
         }
     >({
         mutationFn: (payload) => verifyPayment(payload),
