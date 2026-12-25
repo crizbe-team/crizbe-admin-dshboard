@@ -2,6 +2,7 @@ import api from '../lib/axios';
 import { API_ENDPOINTS } from '../utils/api-endpoints';
 import { ApiBuilder } from '../utils/api-builder';
 import { handleApiResponse } from '../utils/api-handler';
+import type { UpdateStockHistoryPayload } from '../types/stock';
 
 export const getStockList = async (params: any = {}) => {
     const { GET_STOCK_LIST } = API_ENDPOINTS;
@@ -58,6 +59,13 @@ export const getStockHistoryList = async (params: any = {}) => {
         .query('type', params.type)
         .build();
     const response = await api.get(url);
+    return handleApiResponse(response);
+};
+
+export const updateStockHistory = async ({ id, ...data }: UpdateStockHistoryPayload) => {
+    const { GET_STOCK_HISTORY } = API_ENDPOINTS;
+    const url = new ApiBuilder(GET_STOCK_HISTORY).path('id', id).build();
+    const response = await api.patch(url, data);
     return handleApiResponse(response);
 };
 

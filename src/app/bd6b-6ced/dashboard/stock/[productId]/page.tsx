@@ -7,18 +7,22 @@ import {
     Plus,
     History,
     Layers,
-    ChevronRight,
     Archive,
     CheckCircle,
     Package,
 } from 'lucide-react';
-import Link from 'next/link';
 import VariantStockAddModal from '@/components/Modals/VariantStockAddModal';
 import StockAddModal from '@/components/Modals/StockAddModal';
+import StockEditModal from '@/components/Modals/StockEditModal';
+import StockDeleteModal from '@/components/Modals/StockDeleteModal';
+import StockEntryActions from '@/components/shared/StockEntryActions';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFetchProductStock, useFetchStockHistoryList } from '@/queries/use-stock';
 import DashboardLoader from '@/components/ui/DashboardLoader';
 import { formatDateTime } from '@/utils/date-utils';
+import { formatStockQuantity } from '@/utils/stock-utils';
+import type { StockHistoryEntry, VariantStock } from '@/types/stock';
+import VariantStockCard from './_components/VariantStockCard';
 import Pagination from '@/components/ui/Pagination';
 
 export default function ProductStockPage() {
@@ -31,6 +35,8 @@ export default function ProductStockPage() {
     const [isStockModalOpen, setIsStockModalOpen] = useState(false);
     const [currentHistoryPage, setCurrentHistoryPage] = useState(1);
     const [historyType, setHistoryType] = useState<string>('All');
+    const [editingEntry, setEditingEntry] = useState<StockHistoryEntry | null>(null);
+    const [deletingEntry, setDeletingEntry] = useState<StockHistoryEntry | null>(null);
 
     // Fetch Product Stock Detail
     const { data: productStockData, isLoading: isProductLoading } = useFetchProductStock(productId);
@@ -43,7 +49,10 @@ export default function ProductStockPage() {
     });
 
     const product = productStockData?.data || {};
-    const variants = productStockData?.data?.variants || [];
+    const variants: VariantStock[] = productStockData?.data?.variants || [];
+    const sortedVariants = [...variants].sort(
+        (a, b) => Number(a?.weight_per_unit ?? 0) - Number(b?.weight_per_unit ?? 0)
+    );
     const history = historyResponse?.data || [];
 
     const stats = [
@@ -146,151 +155,144 @@ export default function ProductStockPage() {
                 })}
             </div>
 
-            {/* Grid Row: Variants List & Stock History */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Left Column: Product Variants List */}
-                <div className="lg:col-span-1 space-y-6">
-                    <div className="bg-[#141414] rounded-3xl border border-white/10 overflow-hidden shadow-xl">
-                        <div className="p-5 border-b border-white/10 flex items-center justify-between">
-                            <h2 className="font-bold text-white font-bricolage text-base flex items-center space-x-2.5">
-                                <Layers className="w-5 h-5 text-[#E8BF7A]" />
-                                <span>Product Variants</span>
-                            </h2>
-                            <span className="text-[11px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-gray-300">
-                                {variants.length} Sizes
-                            </span>
-                        </div>
-                        <div className="divide-y divide-white/5">
-                            {variants.map((v: any) => (
-                                <Link
-                                    key={v.id}
-                                    href={`/bd6b-6ced/dashboard/stock/${productId}/${v.id}`}
-                                    className="p-4 flex items-center justify-between hover:bg-white/5 transition-all group"
-                                >
-                                    <div>
-                                        <p className="text-white font-bold text-sm">{v.size}</p>
-                                        <p className="text-xs font-mono font-semibold text-[#E8BF7A] mt-0.5">
-                                            ₹{parseFloat(v.price || '0').toFixed(2)}
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center space-x-3">
-                                        {v.stock > 0 ? (
-                                            <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                                {v.stock} in stock
-                                            </span>
-                                        ) : (
-                                            <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                                                Out of stock
-                                            </span>
-                                        )}
-                                        <ChevronRight className="w-4 h-4 text-gray-500 group-hover:text-[#E8BF7A] group-hover:translate-x-0.5 transition-all" />
-                                    </div>
-                                </Link>
-                            ))}
-                        </div>
+            {/* Product Variants */}
+            <section className="bg-[#141414] rounded-3xl border border-white/10 overflow-hidden shadow-xl">
+                <div className="p-5 border-b border-white/10 flex items-center justify-between">
+                    <h2 className="font-bold text-white font-bricolage text-base flex items-center space-x-2.5">
+                        <Layers className="w-5 h-5 text-[#E8BF7A]" />
+                        <span>Product Variants</span>
+                    </h2>
+                    <span className="text-[11px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-gray-300">
+                        {variants.length} {variants.length === 1 ? 'Size' : 'Sizes'}
+                    </span>
+                </div>
+                {variants.length > 0 ? (
+                    <div className="p-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-4">
+                        {sortedVariants.map((variant) => (
+                            <VariantStockCard
+                                key={variant.id}
+                                variant={variant}
+                                href={`/bd6b-6ced/dashboard/stock/${productId}/${variant.id}`}
+                            />
+                        ))}
                     </div>
+                ) : (
+                    <p className="p-8 text-center text-gray-400 text-sm font-medium">
+                        This product has no variants yet.
+                    </p>
+                )}
+            </section>
+
+            {/* Stock History Logs */}
+            <div className="bg-[#141414] rounded-3xl border border-white/10 overflow-hidden shadow-xl">
+                <div className="p-5 border-b border-white/10 flex items-center justify-between flex-wrap gap-4">
+                    <div className="flex items-center space-x-2.5">
+                        <History className="w-5 h-5 text-[#E8BF7A]" />
+                        <h2 className="font-bold text-white font-bricolage text-base">
+                            Stock Audit History
+                        </h2>
+                    </div>
+                    <select
+                        value={historyType}
+                        onChange={(e) => {
+                            setHistoryType(e.target.value);
+                            setCurrentHistoryPage(1);
+                        }}
+                        className="bg-white/5 text-gray-200 text-xs font-semibold px-3 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-[#E8BF7A] cursor-pointer"
+                    >
+                        <option value="All" className="bg-[#141414]">
+                            All Movement Types
+                        </option>
+                        <option value="Addition" className="bg-[#141414]">
+                            Addition (+)
+                        </option>
+                        <option value="Subtraction" className="bg-[#141414]">
+                            Subtraction (-)
+                        </option>
+                    </select>
                 </div>
 
-                {/* Right Column: Stock History Logs */}
-                <div className="lg:col-span-2">
-                    <div className="bg-[#141414] rounded-3xl border border-white/10 overflow-hidden shadow-xl">
-                        <div className="p-5 border-b border-white/10 flex items-center justify-between flex-wrap gap-4">
-                            <div className="flex items-center space-x-2.5">
-                                <History className="w-5 h-5 text-[#E8BF7A]" />
-                                <h2 className="font-bold text-white font-bricolage text-base">
-                                    Stock Audit History
-                                </h2>
-                            </div>
-                            <select
-                                value={historyType}
-                                onChange={(e) => {
-                                    setHistoryType(e.target.value);
-                                    setCurrentHistoryPage(1);
-                                }}
-                                className="bg-white/5 text-gray-200 text-xs font-semibold px-3 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-[#E8BF7A] cursor-pointer"
-                            >
-                                <option value="All" className="bg-[#141414]">
-                                    All Movement Types
-                                </option>
-                                <option value="Addition" className="bg-[#141414]">
-                                    Addition (+)
-                                </option>
-                                <option value="Subtraction" className="bg-[#141414]">
-                                    Subtraction (-)
-                                </option>
-                            </select>
+                <div className="overflow-x-auto">
+                    {isHistoryLoading ? (
+                        <div className="p-12 border-t border-white/5">
+                            <DashboardLoader text="Loading Stock History" />
                         </div>
-
-                        <div className="overflow-x-auto">
-                            {isHistoryLoading ? (
-                                <div className="p-12 border-t border-white/5">
-                                    <DashboardLoader text="Loading Stock History" />
-                                </div>
-                            ) : history.length > 0 ? (
-                                <table className="w-full text-left text-sm text-gray-300">
-                                    <thead className="bg-white/5 text-gray-400 uppercase text-[11px] font-bold tracking-wider">
-                                        <tr>
-                                            <th className="px-6 py-4">Quantity (kg)</th>
-                                            <th className="px-6 py-4">Type</th>
-                                            <th className="px-6 py-4">Date & Time</th>
-                                            <th className="px-6 py-4">Notes</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-white/5 font-medium">
-                                        {history.map((item: any) => (
-                                            <tr
-                                                key={item.id}
-                                                className="hover:bg-white/[0.02] transition"
+                    ) : history.length > 0 ? (
+                        <table className="w-full text-left text-sm text-gray-300">
+                            <thead className="bg-white/5 text-gray-400 uppercase text-[11px] font-bold tracking-wider">
+                                <tr>
+                                    <th className="px-6 py-4">Quantity (kg)</th>
+                                    <th className="px-6 py-4">Type</th>
+                                    <th className="px-6 py-4">Date & Time</th>
+                                    <th className="px-6 py-4">Notes</th>
+                                    <th className="px-6 py-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/5 font-medium">
+                                {history.map((item: any) => (
+                                    <tr
+                                        key={item.id}
+                                        className="hover:bg-white/[0.02] transition"
+                                    >
+                                        <td className="px-6 py-4 font-mono font-bold text-white">
+                                            {(item.type === 'Addition' ? '+' : '-') +
+                                                formatStockQuantity(item.quantity)}{' '}
+                                            kg
+                                            {item.edited_at && (
+                                                <span className="block mt-0.5 text-[11px] font-medium text-gray-400">
+                                                    Edited, was {formatStockQuantity(item.previous_quantity)}
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <span
+                                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                                                    item.type === 'Addition'
+                                                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                                        : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                                                }`}
                                             >
-                                                <td className="px-6 py-4 font-mono font-bold text-white">
-                                                    {(item.type === 'Addition' ? '+' : '-') +
-                                                        item.quantity}{' '}
-                                                    kg
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    <span
-                                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
-                                                            item.type === 'Addition'
-                                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                                                : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                                                        }`}
-                                                    >
-                                                        {item.type}
-                                                    </span>
-                                                </td>
-                                                <td className="px-6 py-4 text-gray-400 text-xs font-mono">
-                                                    {formatDateTime(item.created_at)}
-                                                </td>
-                                                <td className="px-6 py-4 text-gray-300 text-xs max-w-xs truncate">
-                                                    {item.notes || '—'}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            ) : (
-                                <div className="p-12 text-center">
-                                    <p className="text-gray-400 text-sm font-medium">
-                                        No stock movement logs recorded yet.
-                                    </p>
-                                </div>
-                            )}
+                                                {item.type}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 text-gray-400 text-xs font-mono">
+                                            {formatDateTime(item.created_at)}
+                                        </td>
+                                        <td className="px-6 py-4 text-gray-300 text-xs max-w-xs truncate">
+                                            {item.notes || '—'}
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <StockEntryActions
+                                                entry={item}
+                                                onEdit={setEditingEntry}
+                                                onDelete={setDeletingEntry}
+                                            />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    ) : (
+                        <div className="p-12 text-center">
+                            <p className="text-gray-400 text-sm font-medium">
+                                No stock movement logs recorded yet.
+                            </p>
                         </div>
-
-                        {historyResponse?.pagination &&
-                            historyResponse.pagination.total_pages > 1 && (
-                                <div className="p-4 border-t border-white/10">
-                                    <Pagination
-                                        currentPage={currentHistoryPage}
-                                        totalPages={historyResponse.pagination.total_pages}
-                                        onPageChange={setCurrentHistoryPage}
-                                        hasNext={historyResponse.pagination.has_next}
-                                        hasPrevious={historyResponse.pagination.has_previous}
-                                    />
-                                </div>
-                            )}
-                    </div>
+                    )}
                 </div>
+
+                {historyResponse?.pagination &&
+                    historyResponse.pagination.total_pages > 1 && (
+                        <div className="p-4 border-t border-white/10">
+                            <Pagination
+                                currentPage={currentHistoryPage}
+                                totalPages={historyResponse.pagination.total_pages}
+                                onPageChange={setCurrentHistoryPage}
+                                hasNext={historyResponse.pagination.has_next}
+                                hasPrevious={historyResponse.pagination.has_previous}
+                            />
+                        </div>
+                    )}
             </div>
 
             <VariantStockAddModal
@@ -305,6 +307,19 @@ export default function ProductStockPage() {
                 isModalOpen={isStockModalOpen}
                 handleCloseModal={() => setIsStockModalOpen(false)}
                 defaultProductId={productId}
+            />
+
+            <StockEditModal entry={editingEntry} onClose={() => setEditingEntry(null)} />
+            <StockDeleteModal
+                entry={deletingEntry}
+                onClose={() => setDeletingEntry(null)}
+                onDeleted={() => {
+                    // Step back when the last row of the last page is gone
+                    if (history.length === 1 && currentHistoryPage > 1) {
+                        setCurrentHistoryPage(currentHistoryPage - 1);
+                    }
+                }}
+                onEditInstead={setEditingEntry}
             />
         </div>
     );

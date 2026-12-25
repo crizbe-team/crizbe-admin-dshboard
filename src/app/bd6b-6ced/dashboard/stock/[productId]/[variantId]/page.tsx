@@ -12,9 +12,14 @@ import {
     IndianRupee,
 } from 'lucide-react';
 import VariantStockAddModal from '@/components/Modals/VariantStockAddModal';
+import StockEditModal from '@/components/Modals/StockEditModal';
+import StockDeleteModal from '@/components/Modals/StockDeleteModal';
+import StockEntryActions from '@/components/shared/StockEntryActions';
 import { useFetchVariantStock} from '@/queries/use-stock';
 import DashboardLoader from '@/components/ui/DashboardLoader';
 import { formatDateTime } from '@/utils/date-utils';
+import { formatStockQuantity } from '@/utils/stock-utils';
+import type { StockHistoryEntry } from '@/types/stock';
 import Pagination from '@/components/ui/Pagination';
 
 export default function VariantStockDetailPage() {
@@ -25,6 +30,8 @@ export default function VariantStockDetailPage() {
 
     const [currentHistoryPage, setCurrentHistoryPage] = useState(1);
     const [historyType, setHistoryType] = useState<string>('All');
+    const [editingEntry, setEditingEntry] = useState<StockHistoryEntry | null>(null);
+    const [deletingEntry, setDeletingEntry] = useState<StockHistoryEntry | null>(null);
 
     const { data: variantStockData, isLoading } = useFetchVariantStock(variantId, {
         page: currentHistoryPage,
@@ -182,14 +189,21 @@ export default function VariantStockDetailPage() {
                                     <th className="px-6 py-4">Type</th>
                                     <th className="px-6 py-4">Date & Time</th>
                                     <th className="px-6 py-4">Notes</th>
+                                    <th className="px-6 py-4 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/5 font-medium">
                                 {history.map((item: any) => (
                                     <tr key={item.id} className="hover:bg-white/[0.02] transition">
                                         <td className="px-6 py-4 text-white font-mono font-bold">
-                                            {(item.type === 'Addition' ? '+' : '-') + item.quantity}{' '}
+                                            {(item.type === 'Addition' ? '+' : '-') +
+                                                formatStockQuantity(item.quantity)}{' '}
                                             units
+                                            {item.edited_at && (
+                                                <span className="block mt-0.5 text-[11px] font-medium text-gray-400">
+                                                    Edited, was {formatStockQuantity(item.previous_quantity)}
+                                                </span>
+                                            )}
                                         </td>
 
                                         <td className="px-6 py-4">
@@ -208,6 +222,13 @@ export default function VariantStockDetailPage() {
                                         </td>
                                         <td className="px-6 py-4 text-gray-300 text-xs">
                                             {item.notes || '—'}
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <StockEntryActions
+                                                entry={item}
+                                                onEdit={setEditingEntry}
+                                                onDelete={setDeletingEntry}
+                                            />
                                         </td>
                                     </tr>
                                 ))}
@@ -242,6 +263,19 @@ export default function VariantStockDetailPage() {
                 variants={[{ id: variantId, size: variant.size }]}
                 productName={productName}
                 productId={productId}
+            />
+
+            <StockEditModal entry={editingEntry} onClose={() => setEditingEntry(null)} />
+            <StockDeleteModal
+                entry={deletingEntry}
+                onClose={() => setDeletingEntry(null)}
+                onDeleted={() => {
+                    // Step back when the last row of the last page is gone
+                    if (history.length === 1 && currentHistoryPage > 1) {
+                        setCurrentHistoryPage(currentHistoryPage - 1);
+                    }
+                }}
+                onEditInstead={setEditingEntry}
             />
         </div>
     );

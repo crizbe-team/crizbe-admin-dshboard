@@ -24,5 +24,29 @@ export const variantStockSchema = z.object({
     notes: z.string().optional(),
 });
 
+interface StockEditLimits {
+    isVariant: boolean;
+    min: number;
+    max: number | null;
+}
+
+export const createStockEditSchema = ({ isVariant, min, max }: StockEditLimits) =>
+    z.object({
+        quantity: z
+            .string()
+            .min(1, 'Quantity is required')
+            .refine((val) => Number(val) > 0, { message: 'Quantity must be more than 0', abort: true })
+            .refine((val) => !isVariant || Number.isInteger(Number(val)), {
+                message: 'Units must be a whole number',
+                abort: true,
+            })
+            .refine((val) => Number(val) >= min, { message: `Can't go below ${min}`, abort: true })
+            .refine((val) => max === null || Number(val) <= max, {
+                message: `Can't go above ${max}`,
+            }),
+        notes: z.string().optional(),
+    });
+
+export type StockEditFormData = z.infer<ReturnType<typeof createStockEditSchema>>;
 export type StockFormData = z.infer<typeof stockSchema>;
 export type VariantStockFormData = z.infer<typeof variantStockSchema>;
